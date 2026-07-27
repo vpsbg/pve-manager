@@ -2,6 +2,31 @@ Ext.define('PVE.qemu.IPConfigPanel', {
     extend: 'Proxmox.panel.InputPanel',
     xtype: 'pveIPConfigPanel',
 
+    statics: {
+        validateAddressList: function (value, vtype) {
+            if (!value) {
+                return true;
+            }
+
+            let addresses = value.split(';');
+            if (addresses.some((address) => address === '')) {
+                return gettext('Invalid address list');
+            }
+
+            if (
+                addresses.length > 1 &&
+                addresses.some((address) => /^(?:auto|dhcp)$/.test(address))
+            ) {
+                return gettext("Cannot combine static addresses with 'auto' or 'dhcp'");
+            }
+
+            let validator = Ext.form.field.VTypes[vtype];
+            return addresses.every((address) => validator(address))
+                ? true
+                : gettext('Invalid address list');
+        },
+    },
+
     insideWizard: false,
 
     vmconfig: {},
@@ -105,10 +130,12 @@ Ext.define('PVE.qemu.IPConfigPanel', {
             {
                 xtype: 'textfield',
                 name: 'ip',
-                vtype: 'IPCIDRAddress',
+                validator: (value) =>
+                    PVE.qemu.IPConfigPanel.validateAddressList(value, 'IPCIDRAddress'),
                 value: '',
                 disabled: true,
                 fieldLabel: gettext('IPv4/CIDR'),
+                emptyText: 'IPv4/CIDR[;IPv4/CIDR...]',
             },
             {
                 xtype: 'textfield',
@@ -172,9 +199,11 @@ Ext.define('PVE.qemu.IPConfigPanel', {
                 xtype: 'textfield',
                 name: 'ip6',
                 value: '',
-                vtype: 'IP6CIDRAddress',
+                validator: (value) =>
+                    PVE.qemu.IPConfigPanel.validateAddressList(value, 'IP6CIDRAddress'),
                 disabled: true,
                 fieldLabel: gettext('IPv6/CIDR'),
+                emptyText: 'IPv6/CIDR[;IPv6/CIDR...]',
             },
             {
                 xtype: 'textfield',
